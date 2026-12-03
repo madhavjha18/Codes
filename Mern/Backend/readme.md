@@ -201,3 +201,115 @@ node_modules/
 ```
 
 This prevents Git from tracking your environment file and the installed dependencies directory.
+
+## 4. Install and Configure Mongoose
+
+Install Mongoose in your backend project.
+
+```bash
+pnpm add mongoose
+```
+
+Or, using npm:
+
+```bash
+npm install mongoose
+```
+
+**Why are we doing this?**
+
+- MongoDB is a NoSQL database that stores data in flexible, document-based structures.
+- Mongoose is an Object Data Modeling (ODM) library for MongoDB and Node.js.
+- It provides a structured way to interact with MongoDB using JavaScript.
+- It allows us to define schemas, create models, validate data, and perform database operations.
+
+### 4.1 Import Mongoose into the Application
+
+Import Mongoose into the file where you want to establish the database connection.
+
+**Using CommonJS:**
+
+```javascript
+const mongoose = require('mongoose');
+```
+
+**Using ES Modules:**
+
+```javascript
+import mongoose from 'mongoose';
+```
+
+**Why are we doing this?**
+
+We need to import Mongoose to access its methods and functionality, such as connecting to MongoDB, defining schemas, and creating models.
+
+### 4.2 Create a MongoDB Connection
+
+First, add your MongoDB connection string to the `.env` file.
+
+```env
+MONGO_URI=mongodb://127.0.0.1:27017/mydatabase
+```
+
+For MongoDB Atlas, use the connection string provided by your Atlas cluster instead.
+
+Now, establish the database connection.
+
+```javascript
+import mongoose from 'mongoose';
+
+const connectDB = async () => {
+    try {
+        await mongoose.connect(process.env.MONGO_URI);
+        console.log('MongoDB connected successfully');
+    } catch (error) {
+        console.error('MongoDB connection failed:', error.message);
+        process.exit(1);
+    }
+};
+
+export default connectDB;
+```
+
+**Why are we doing this?**
+
+- `mongoose.connect()` establishes a connection between our Node.js application and MongoDB.
+- `process.env.MONGO_URI` retrieves the database connection string from our environment variables.
+- `async/await` allows us to handle the asynchronous database connection.
+- `try...catch` handles connection errors.
+- `process.exit(1)` terminates the application if the database connection fails.
+
+### 4.3 Create a Schema and Model
+
+Mongoose allows us to define the structure of documents stored in a MongoDB collection.
+
+Example:
+
+```javascript
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: true
+    },
+    email: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    age: {
+        type: Number
+    }
+});
+
+const User = mongoose.model('User', userSchema);
+
+export default User;
+```
+
+**Understanding Schema and Model:**
+
+- **Schema:** Defines the structure, data types, validation rules, and other properties of documents.
+- **Model:** A constructor created from a schema that allows us to perform database operations such as creating, reading, updating, and deleting documents (CRUD).
+
