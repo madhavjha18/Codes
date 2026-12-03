@@ -13,6 +13,10 @@ const addressSchema = new mongoose.Schema({
     landmark : {
         type : String
     },
+    city : {
+        type : String,
+        required : true,
+    },
     pincode : {
         type : String,
         required : true
