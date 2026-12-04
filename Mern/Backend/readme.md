@@ -313,3 +313,290 @@ export default User;
 - **Schema:** Defines the structure, data types, validation rules, and other properties of documents.
 - **Model:** A constructor created from a schema that allows us to perform database operations such as creating, reading, updating, and deleting documents (CRUD).
 
+## 5. Generate a .gitignore File
+
+Before pushing our project to GitHub, we need to make sure that unnecessary files and sensitive information are not tracked by Git.
+
+We can generate a `.gitignore` file using an online generator.
+
+**Website:** [https://www.toptal.com/developers/gitignore](https://www.toptal.com/developers/gitignore)
+
+### Steps:
+
+1. Open the Gitignore Generator website.
+2. Search and select the technologies used in your project, such as:
+   - Node
+   - VisualStudioCode
+   - macOS
+3. Generate the `.gitignore` file.
+4. Copy the generated code.
+5. Create a file named `.gitignore` in the root directory of your backend project.
+6. Paste the copied code into it.
+
+**Why are we doing this?**
+
+- Prevents unnecessary files from being pushed to GitHub.
+- Avoids uploading dependencies such as `node_modules/`.
+- Helps protect sensitive information stored in `.env` files.
+- Keeps the Git repository clean and lightweight.
+
+**Important:** A `.gitignore` file only prevents untracked files from being added to Git. If a file is already tracked, adding it to `.gitignore` will not automatically remove it from Git tracking.
+
+---
+
+## 6. Creating Folders and Files Using Terminal
+
+Instead of creating folders and files manually through VS Code, we can use terminal commands.
+
+### 6.1 Create a Folder Using mkdir
+
+```bash
+mkdir folderName
+```
+
+**Example:**
+
+```bash
+mkdir src
+```
+
+This creates a directory named `src` in the current working directory.
+
+To create multiple folders:
+
+```bash
+mkdir controllers models routes
+```
+
+To create nested directories:
+
+```bash
+mkdir -p src/controllers
+```
+
+**Why are we using mkdir?**
+
+- `mkdir` stands for Make Directory.
+- It creates new directories in our project.
+- The `-p` flag creates parent directories if they don't already exist.
+
+### 6.2 Create a File Using touch
+
+```bash
+touch filename.js
+```
+
+**Example:**
+
+```bash
+touch index.js
+```
+
+This creates an empty file named `index.js` in the current directory.
+
+We can also create multiple files simultaneously:
+
+```bash
+touch index.js app.js
+```
+
+### 6.3 Create Multiple Folders and Files
+
+For example, let's create a basic backend folder structure.
+
+```bash
+mkdir -p src/{controllers,models,routes,config}
+touch src/index.js src/app.js
+touch src/config/db.js
+```
+
+This creates the following structure:
+
+```text
+backend/
+│
+├── src/
+│   ├── controllers/
+│   ├── models/
+│   ├── routes/
+│   ├── config/
+│   │   └── db.js
+│   ├── index.js
+│   └── app.js
+│
+├── .env
+├── .gitignore
+└── package.json
+```
+
+**Useful Terminal Commands:**
+
+| Command            | Purpose                       |
+| ------------------ | ----------------------------- |
+| `pwd`              | Shows the current directory   |
+| `ls`               | Lists files and folders       |
+| `cd folderName`    | Navigates into a folder       |
+| `mkdir folderName` | Creates a folder              |
+| `mkdir -p a/b`     | Creates nested folders        |
+| `touch file.js`    | Creates an empty file         |
+| `cd ..`            | Moves to the parent directory |
+
+---
+
+## 7. Install and Configure Nodemon
+
+Install Nodemon as a development dependency.
+
+```bash
+npm install -D nodemon
+```
+
+Or, using pnpm:
+
+```bash
+pnpm add -D nodemon
+```
+
+**Why are we doing this?**
+
+- Nodemon is a development utility that automatically restarts our Node.js application whenever it detects changes in the source files.
+- Without Nodemon, we would have to manually stop and restart the server every time we modify our code.
+- It improves development speed and makes testing changes easier.
+
+### 7.1 Configure Nodemon in package.json
+
+Open `package.json` and locate the `scripts` section.
+
+Add the following script:
+
+```json
+{
+    "scripts": {
+        "dev": "nodemon src/index.js"
+    }
+}
+```
+
+**Why are we doing this?**
+
+- `"dev"` is a custom script name.
+- `nodemon` runs our application and monitors files for changes.
+- `src/index.js` is the entry point of our backend application.
+
+### 7.2 Start the Server Using Nodemon
+
+Instead of running:
+
+```bash
+node src/index.js
+```
+
+We can now use:
+
+```bash
+npm run dev
+```
+
+Or:
+
+```bash
+pnpm dev
+```
+
+Whenever we save changes to our source files, Nodemon automatically restarts the server.
+
+**Note:** Nodemon is installed as a development dependency because it is only needed during development, not in the production runtime.
+
+---
+
+## 8. Install and Configure Prettier
+
+Install Prettier as a development dependency.
+
+```bash
+npm install -D prettier
+```
+
+Or, using pnpm:
+
+```bash
+pnpm add -D prettier
+```
+
+**Why are we doing this?**
+
+- Prettier is an opinionated code formatter.
+- It automatically formats our code according to a consistent style.
+- It helps maintain clean, readable, and consistent code across the project.
+- It reduces unnecessary formatting differences when working in a team.
+
+For example, Prettier can automatically fix indentation, spacing, quotes, semicolons, and line breaks.
+
+### 8.1 Create a .prettierrc File
+
+Create a file named `.prettierrc` in the root directory of your project.
+
+Add the following configuration:
+
+```json
+{
+    "singleQuote": true,
+    "semi": true,
+    "tabWidth": 4,
+    "trailingComma": "es5"
+}
+```
+
+**Understanding the configuration:**
+
+| Property        | Purpose                                     |
+| --------------- | ------------------------------------------- |
+| `singleQuote`   | Uses single quotes instead of double quotes |
+| `semi`          | Adds semicolons at the end of statements    |
+| `tabWidth`      | Sets indentation width to 4 spaces          |
+| `trailingComma` | Adds trailing commas where supported by ES5 |
+
+**Why are we doing this?**
+
+The `.prettierrc` file contains the formatting rules that Prettier should follow throughout our project.
+
+### 8.2 Create a .prettierignore File
+
+Create another file named `.prettierignore` in the root directory.
+
+Add:
+
+```gitignore
+node_modules/
+dist/
+coverage/
+package-lock.json
+pnpm-lock.yaml
+```
+
+**Why are we doing this?**
+
+- `.prettierignore` tells Prettier which files and directories it should skip while formatting.
+- We generally don't need to format generated files, installed dependencies, or lockfiles.
+- It saves time and avoids unnecessary modifications.
+
+### 8.3 Run Prettier
+
+To format all supported files in the project:
+
+```bash
+npx prettier --write .
+```
+
+Or using pnpm:
+
+```bash
+pnpm exec prettier --write .
+```
+
+To check whether files follow the formatting rules without modifying them:
+
+```bash
+npx prettier --check .
+```
+
