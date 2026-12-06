@@ -600,3 +600,206 @@ To check whether files follow the formatting rules without modifying them:
 npx prettier --check .
 ```
 
+---
+
+## 9. Install and Configure Cookie-Parser
+
+Install `cookie-parser` in your backend project.
+
+```bash
+npm install cookie-parser
+```
+
+Or, using pnpm:
+
+```bash
+pnpm add cookie-parser
+```
+
+**Why are we doing this?**
+
+- Cookies are small pieces of data stored in the client's browser.
+- When a browser sends a request to our backend, it can automatically include cookies in the HTTP request headers.
+- Express does not automatically parse incoming cookies into a convenient JavaScript object.
+- `cookie-parser` is Express middleware that parses the `Cookie` header and makes the cookies accessible through `req.cookies`.
+- It can also parse signed cookies using a secret key.
+
+It is commonly used for authentication, session management, and storing authentication-related tokens.
+
+### 9.1 Import Cookie-Parser
+
+Import `cookie-parser` into your Express application.
+
+**Using CommonJS:**
+
+```javascript
+const cookieParser = require('cookie-parser');
+```
+
+**Using ES Modules:**
+
+```javascript
+import cookieParser from 'cookie-parser';
+```
+
+### 9.2 Configure Cookie-Parser as Middleware
+
+Register it in your Express application using `app.use()`.
+
+```javascript
+app.use(cookieParser());
+```
+
+**Why are we doing this?**
+
+- `app.use()` registers middleware in our Express application.
+- `cookieParser()` returns middleware that processes incoming cookies.
+- After registering it, we can access parsed cookies using `req.cookies`.
+
+**Example:**
+
+```javascript
+app.get('/user', (req, res) => {
+    console.log(req.cookies);
+
+    res.send('Cookies received');
+});
+```
+
+If the browser sends cookies with the request, we can access them as an object through `req.cookies`.
+
+### 9.3 Read and Set Cookies
+
+**Setting a cookie:**
+
+```javascript
+app.get('/set-cookie', (req, res) => {
+    res.cookie('username', 'Madhav', {
+        httpOnly: true,
+        maxAge: 24 * 60 * 60 * 1000
+    });
+
+    res.send('Cookie set successfully');
+});
+```
+
+**Reading a cookie:**
+
+```javascript
+app.get('/get-cookie', (req, res) => {
+    const username = req.cookies.username;
+
+    res.send(`Username: ${username}`);
+});
+```
+
+**Understanding some cookie options:**
+
+| Option | Purpose |
+|---|---|
+| `httpOnly` | Prevents JavaScript running in the browser from reading the cookie |
+| `secure` | Sends the cookie only over HTTPS |
+| `maxAge` | Defines how long the cookie remains valid |
+| `sameSite` | Controls cross-site cookie sending behavior |
+
+**Important:** `cookie-parser` parses incoming cookies. Express itself provides `res.cookie()` for setting cookies and `res.clearCookie()` for clearing them.
+
+---
+
+## 10. Install and Configure CORS
+
+Install CORS in your backend project.
+
+```bash
+npm install cors
+```
+
+Or, using pnpm:
+
+```bash
+pnpm add cors
+```
+
+**Why are we doing this?**
+
+- CORS stands for Cross-Origin Resource Sharing.
+- Browsers enforce the Same-Origin Policy, which restricts frontend JavaScript from accessing resources from a different origin unless the server permits it.
+- For example, our React frontend might run on `http://localhost:5173`, while our Express backend runs on `http://localhost:5000`.
+- Since these have different origins, the browser may block frontend JavaScript from accessing the backend response unless the backend provides appropriate CORS headers.
+- The `cors` package provides Express middleware that configures these headers.
+
+### 10.1 Import CORS
+
+Import the CORS package into your Express application.
+
+**Using CommonJS:**
+
+```javascript
+const cors = require('cors');
+```
+
+**Using ES Modules:**
+
+```javascript
+import cors from 'cors';
+```
+
+### 10.2 Configure CORS Middleware
+
+Register CORS in your Express application.
+
+```javascript
+app.use(cors());
+```
+
+**Why are we doing this?**
+
+- `cors()` returns middleware that adds the necessary CORS response headers.
+- It allows browsers to access responses from your backend when the CORS policy permits it.
+- By default, this configuration allows requests from any origin.
+
+### 10.3 Configure CORS for a Specific Frontend
+
+In real-world applications, we generally want to allow requests only from our frontend application.
+
+For example, if React is running on port `5173` and Express is running on port `5000`:
+
+```javascript
+app.use(cors({
+    origin: 'http://localhost:5173',
+    credentials: true
+}));
+```
+
+**Understanding the configuration:**
+
+| Property | Purpose |
+|---|---|
+| `origin` | Specifies which frontend origin is allowed to access the backend |
+| `credentials` | Allows browsers to include credentials such as cookies in cross-origin requests |
+
+**Important:** When using `credentials: true`, you must specify an exact allowed origin instead of using `origin: '*'`.
+
+### 10.4 Configure Axios to Send Cookies
+
+If your frontend and backend are running on different origins and you want to send cookies with Axios requests, configure Axios as follows:
+
+```javascript
+import axios from 'axios';
+
+const response = await axios.get(
+    'http://localhost:5000/api/users',
+    {
+        withCredentials: true
+    }
+);
+```
+
+**Why are we doing this?**
+
+- `withCredentials: true` tells the browser to include credentials, such as cookies, in cross-origin requests.
+- The backend must also allow credentials through its CORS configuration.
+- Cookies must have appropriate attributes such as `SameSite` and `Secure` depending on the deployment environment.
+
+**Note:** CORS is a browser security mechanism. It does not prevent tools like Postman or server-side applications from sending requests directly to your backend. It is not a replacement for authentication or authorization.
+

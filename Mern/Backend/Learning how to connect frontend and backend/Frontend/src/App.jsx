@@ -1,19 +1,38 @@
 import React from 'react'
 import { useState,useEffect } from 'react'
-import axiss from 'axios'
+import axios from 'axios'
 
 const App = () => {
   const [jokes, setJokes] = useState([])
   
   useEffect(() => {
-    axiss.get("api/jokes")
+    
+    // this method is called promise, axios.get returns promise if fulfilled .then function is called if not fullfilled .catch function is called
+    
+    axios.get("api/jokes")
       .then((response) => {
         setJokes(response.data)
       })
       .catch((error) => {
         console.log(error)
       })
+
+      /*
+    // this method is Immediately Invoked Function Expression(IIFE) with async await and try-catch handles error this is alternative for using promise
+
+    (async () => {
+    try {
+      const response = await axios.get("api/jokes");
+      setJokes(response.data);
+    } catch (error) {
+      console.log(error);
+    }
+  })();
+  */
+
   }, [])
+
+
   return (
     <>
       <h1 >My Joke App</h1>

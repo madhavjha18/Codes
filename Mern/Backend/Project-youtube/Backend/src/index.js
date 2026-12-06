@@ -8,14 +8,22 @@ dotenv.config({
     path : "./.env"
 })
 
-ConnectDB();
+const PORT = process.env.PORT || 8000;
 
-
-
-
+ConnectDB()
+.then(()=>{
+    app.listen(PORT, ()=>{
+        console.log(`Server is running on: http://localhost/${PORT}`);
+    })
+})
+.catch((error)=>{
+    console.log("MongoDB connection failed :( ",error);
+})
 
 
 /*
+// db related code is moved in db/index.js
+
 import mongoose from "mongoose";
 import { DB_NAME } from "../constraints";
 
