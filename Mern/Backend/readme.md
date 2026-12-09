@@ -803,3 +803,474 @@ const response = await axios.get(
 
 **Note:** CORS is a browser security mechanism. It does not prevent tools like Postman or server-side applications from sending requests directly to your backend. It is not a replacement for authentication or authorization.
 
+---
+
+## 11. Install and Configure mongoose-aggregate-paginate-v2
+
+Install `mongoose-aggregate-paginate-v2` in your backend project.
+
+```bash
+npm install mongoose-aggregate-paginate-v2
+```
+
+Or, using pnpm:
+
+```bash
+pnpm add mongoose-aggregate-paginate-v2
+```
+
+**Why are we doing this?**
+
+- `mongoose-aggregate-paginate-v2` is a pagination plugin for Mongoose aggregation queries.
+- It allows us to divide large query results into smaller pages instead of returning all documents at once.
+- It works with MongoDB's Aggregation Pipeline.
+- It provides useful pagination information, such as the total number of documents, total pages, current page, and next/previous page availability.
+- It is particularly useful when building APIs that return large amounts of data.
+
+### 11.1 What is Pagination and Why Do We Need It?
+
+Suppose our MongoDB collection contains 10,000 users.
+
+If we fetch all 10,000 users in a single API request, it can:
+- Increase server processing time.
+- Consume more memory.
+- Increase network payload size.
+- Slow down the frontend.
+
+Instead, we can divide the results into smaller pages.
+
+For example, if we display 10 users per page:
+
+| Page | Users |
+|---|---|
+| Page 1 | Users 1–10 |
+| Page 2 | Users 11–20 |
+| Page 3 | Users 21–30 |
+| Page 4 | Users 31–40 |
+
+This way, the frontend only requests the data it currently needs.
+
+### 11.2 What is MongoDB Aggregation?
+
+Before understanding the plugin, we should understand aggregation.
+
+- Aggregation is a MongoDB feature used to process and transform documents.
+- It allows us to perform operations such as filtering, grouping, sorting, joining collections, and calculating values.
+- Aggregation uses a sequence of stages called an Aggregation Pipeline.
+- Each stage processes documents and passes its output to the next stage.
+
+**Example:**
+
+```javascript
+const users = await User.aggregate([
+    {
+        $match: {
+            age: { $gte: 18 }
+        }
+    },
+    {
+        $sort: {
+            createdAt: -1
+        }
+    }
+]);
+```
+
+Here:
+- `$match` filters users whose age is greater than or equal to 18.
+- `$sort` sorts the results by creation date in descending order.
+
+### 11.3 Configure the Plugin in Mongoose Schema
+
+First, import the plugin into your model file.
+
+**Using ES Modules:**
+
+```javascript
+import mongoose from 'mongoose';
+import mongooseAggregatePaginate from 'mongoose-aggregate-paginate-v2';
+```
+
+Now, create a schema and attach the plugin to it.
+
+```javascript
+const userSchema = new mongoose.Schema(
+    {
+        username: {
+            type: String,
+            required: true
+        },
+        email: {
+            type: String,
+            required: true,
+            unique: true
+        }
+    },
+    {
+        timestamps: true
+    }
+);
+
+// Attach aggregation pagination plugin
+userSchema.plugin(mongooseAggregatePaginate);
+
+// Create model
+const User = mongoose.model('User', userSchema);
+
+export default User;
+```
+
+**Why are we doing this?**
+
+- `userSchema.plugin()` registers the pagination functionality with our Mongoose schema.
+- It adds the `aggregatePaginate()` method to the model.
+- We can now use this method to paginate aggregation query results.
+
+### 11.4 Use aggregatePaginate() to Fetch Paginated Results
+
+After configuring the plugin, we can use it in our controller.
+
+```javascript
+const getUsers = async (req, res) => {
+    try {
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        const aggregate = User.aggregate([
+            {
+                $sort: {
+                    createdAt: -1
+                }
+            }
+        ]);
+
+        const users = await User.aggregatePaginate(
+            aggregate,
+            {
+                page,
+                limit
+            }
+        );
+
+        res.status(200).json({
+            success: true,
+            data: users
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+```
+
+**Understanding the code:**
+
+- `req.query.page` retrieves the requested page number from the URL.
+- `req.query.limit` retrieves the number of documents to display per page.
+- `User.aggregate()` creates an aggregation pipeline.
+- `User.aggregatePaginate()` executes the aggregation with pagination.
+- The plugin returns the paginated documents along with pagination metadata.
+
+### 11.5 Understanding the Pagination Options
+
+```javascript
+{
+    page: 1,
+    limit: 10
+}
+```
+
+| Option | Purpose |
+|---|---|
+| `page` | Specifies which page to retrieve |
+| `limit` | Specifies how many documents to retrieve per page |
+
+For example:
+
+```text
+GET /api/users?page=1&limit=10
+GET /api/users?page=2&limit=10
+GET /api/users?page=3&limit=10
+```
+
+Each request retrieves a different page of users.
+
+### 11.6 Understanding the Response
+
+The plugin returns an object containing pagination information.
+
+Some important properties include:
+
+| Property | Purpose |
+|---|---|
+| `docs` | Documents returned for the current page |
+| `totalDocs` | Total number of matching documents |
+| `limit` | Number of documents per page |
+| `page` | Current page number |
+| `totalPages` | Total number of available pages |
+| `hasNextPage` | Whether another page exists |
+| `hasPrevPage` | Whether a previous page exists |
+| `nextPage` | Next page number, if available |
+| `prevPage` | Previous page number, if available |
+
+**Example response structure:**
+
+```json
+{
+    "docs": [
+        {
+            "username": "user1",
+            "email": "user1@example.com"
+        }
+    ],
+    "totalDocs": 100,
+    "limit": 10,
+    "page": 1,
+    "totalPages": 10,
+    "hasNextPage": true,
+    "hasPrevPage": false,
+    "nextPage": 2,
+    "prevPage": null
+}
+```
+
+**Note:** The example shows a simplified response. The actual response also contains other pagination properties.
+
+---
+
+## 12. Install and Configure bcrypt and jsonwebtoken
+
+These two libraries are commonly used to implement authentication and authorization in backend applications.
+
+### 12.1 Install bcrypt
+
+Install bcrypt in your backend project.
+
+```bash
+npm install bcrypt
+```
+
+Or, using pnpm:
+
+```bash
+pnpm add bcrypt
+```
+
+**Why are we doing this?**
+
+- We should never store users' passwords directly in the database as plain text.
+- bcrypt is a password-hashing library used to securely hash passwords.
+- It uses a salt and a computationally expensive hashing algorithm to make password cracking more difficult.
+- During login, we compare the entered password with the previously stored hash instead of decrypting the password.
+
+**Important:** Hashing is a one-way process, unlike encryption. We cannot retrieve the original password from its hash.
+
+### 12.2 How to Use bcrypt
+
+**Import bcrypt using ES Modules:**
+
+```javascript
+import bcrypt from 'bcrypt';
+```
+
+**A. Hashing a Password**
+
+```javascript
+const password = 'mypassword123';
+
+// Generate password hash
+const hashedPassword = await bcrypt.hash(password, 10);
+
+console.log(hashedPassword);
+```
+
+**Understanding the code:**
+
+- `bcrypt.hash()` hashes the password.
+- The first argument is the original password.
+- The second argument (`10`) is the salt rounds (cost factor).
+- A salt is generated automatically by bcrypt and included in the resulting hash.
+- Higher salt rounds increase the computational cost of hashing.
+
+We should store `hashedPassword` in MongoDB instead of the original password.
+
+**B. Comparing a Password During Login**
+
+```javascript
+const isPasswordCorrect = await bcrypt.compare(
+    enteredPassword,
+    user.password
+);
+
+if (isPasswordCorrect) {
+    console.log('Password matched');
+} else {
+    console.log('Invalid password');
+}
+```
+
+**Understanding the code:**
+
+- `bcrypt.compare()` compares the entered password with the stored password hash.
+- It returns `true` if the password matches.
+- It returns `false` if the password does not match.
+- We do not need to manually extract or generate the salt because bcrypt handles that internally.
+
+---
+
+### 12.3 Install jsonwebtoken
+
+Install the jsonwebtoken library.
+
+```bash
+npm install jsonwebtoken
+```
+
+Or, using pnpm:
+
+```bash
+pnpm add jsonwebtoken
+```
+
+**Why are we doing this?**
+
+- JWT stands for JSON Web Token.
+- It is a compact token format used to securely transmit claims between two parties.
+- In backend applications, JWTs are commonly used to authenticate users after successful login.
+- The server generates a token after verifying the user's credentials.
+- The client sends this token with subsequent requests to prove its authenticated identity.
+- The backend verifies the token before allowing access to protected routes.
+
+**Note:** JWT is a token format, whereas `jsonwebtoken` is a Node.js library used to create and verify JWTs.
+
+### 12.4 Import jsonwebtoken
+
+**Using ES Modules:**
+
+```javascript
+import jwt from 'jsonwebtoken';
+```
+
+**Using CommonJS:**
+
+```javascript
+const jwt = require('jsonwebtoken');
+```
+
+### 12.5 Create a JWT Secret
+
+First, add a secret key to your `.env` file.
+
+```env
+JWT_SECRET=your_super_secret_key
+```
+
+**Why are we doing this?**
+
+- The secret key is used to sign and verify JWTs when using the HS256 algorithm.
+- It helps ensure that the token has not been modified.
+- We should never hardcode this secret in our application.
+- Keep it private and never upload it to GitHub.
+
+### 12.6 Generate a JWT Token
+
+After successfully verifying the user's password, generate a JWT.
+
+```javascript
+const token = jwt.sign(
+    {
+        _id: user._id,
+        email: user.email
+    },
+    process.env.JWT_SECRET,
+    {
+        expiresIn: '1d'
+    }
+);
+```
+
+**Understanding the code:**
+
+`jwt.sign()` accepts three important arguments:
+
+1. **Payload:** Data we want to include inside the token, such as the user's ID.
+2. **Secret Key:** Used to sign the token.
+3. **Options:** Additional configurations such as token expiration time.
+
+Here, `expiresIn: '1d'` means the token expires after one day.
+
+**Important:** JWT payloads are encoded, not encrypted. Do not store passwords, secret keys, or other sensitive information inside the payload.
+
+### 12.7 Verify a JWT Token
+
+Whenever a user accesses a protected route, we need to verify their JWT.
+
+```javascript
+const decodedToken = jwt.verify(
+    token,
+    process.env.JWT_SECRET
+);
+
+console.log(decodedToken);
+```
+
+**Understanding the code:**
+
+- `jwt.verify()` checks whether the token has a valid signature.
+- It also checks whether the token has expired.
+- If verification succeeds, it returns the decoded payload.
+- If the token is invalid or expired, it throws an error.
+
+We generally perform this operation inside authentication middleware before allowing access to protected routes.
+
+---
+
+### 12.8 Understanding the Authentication Flow
+
+Let's understand how bcrypt and JWT work together during user registration and login.
+
+**User Registration:**
+
+1. User submits their username, email, and password.
+2. Backend receives the request.
+3. bcrypt hashes the password.
+4. Backend stores the user details and hashed password in MongoDB.
+
+**User Login:**
+
+1. User submits their email and password.
+2. Backend finds the user in MongoDB.
+3. bcrypt compares the entered password with the stored hash.
+4. If the password matches, the backend generates a JWT using `jwt.sign()`.
+5. The token is sent to the client, commonly through an HTTP-only cookie.
+
+**Accessing Protected Routes:**
+
+1. Client sends a request containing the authentication cookie.
+2. Backend extracts the JWT from the cookie.
+3. `jwt.verify()` verifies the token.
+4. If verification succeeds, the user is allowed to access the protected route.
+
+### 12.9 Important Differences
+
+| bcrypt | jsonwebtoken |
+|---|---|
+| Password hashing library | JWT creation and verification library |
+| Protects user passwords | Handles token-based authentication |
+| Uses `hash()` | Uses `sign()` |
+| Uses `compare()` | Uses `verify()` |
+| Used during registration and login | Used during login and subsequent authenticated requests |
+
+**Security Notes:**
+
+- Never store plain-text passwords in MongoDB.
+- Never expose your JWT secret.
+- Always verify JWTs before granting access to protected routes.
+- Use HTTPS in production.
+- Set appropriate cookie options such as `httpOnly`, `secure`, and `sameSite` when storing JWTs in cookies.
+- Use strong, randomly generated JWT secrets and an explicit signing algorithm.
+- Handle expired and invalid tokens appropriately.
+
