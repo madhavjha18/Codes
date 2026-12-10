@@ -20,7 +20,7 @@ const userSchema = new Schema(
             lowercase : true,
             trim : true,
         },
-        fullname : {
+        fullName : {
             type : String,
             required : true,
             lowercase : true,
@@ -52,4 +52,49 @@ const userSchema = new Schema(
     {timestamps : true}
 )
 
+// this pre middleware converts password to hash it only works when password is added or modified
+userSchema.pre("save", async function(next){
+    if(!this.isModified("password")) {
+        return;
+        // In modern Mongoose, when using an async middleware, we don't need to use next(). Mongoose automatically handles the returned Promise. 
+        //return next(); //alternatively
+
+    }
+
+    this.password = await bcrypt.hash(this.password,10);
+    next();
+})
+
+
+userSchema.methods.isPasswordCorrect = async function(password){
+    return await bcrypt.compare(password,this.password);
+}
+
+userSchema.methods.generateAccessToken = function(){
+    jwt.sign(
+        {
+            _id : this._id,
+            email : this.email,
+            username : this.username,
+            fullName : this.fullName,
+        },
+        process.env.ACCESS_TOKEN_SECRET,
+        {
+            expiresIn : process.env.ACCESS_TOKEN_EXPIRY,
+        },
+
+    )
+}
+
+userSchema.methods.generateRefreshToken = function(){
+    jwt.sign(
+        {
+            _id : this._id,
+        },
+        process.env.REFRESH_ACCESS_SECRET,
+        {
+            expiresIn : process.env.REFRESH_ACCESS_EXPRIRY,
+        },
+    )
+}
 export const User = mongoose.model("User",userSchema);
