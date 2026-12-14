@@ -20,6 +20,12 @@ app.use(express.static("public"))
 // to do crud operation on browser cookies from servers
 app.use(cookieParser())
 
+// routes
+import userRouter from "./routes/user.routes.js";
+
+// routes declaration
+app.use("/api/v1/users", userRouter);
+
 //another way to export
 export {app};
 //export default app;
