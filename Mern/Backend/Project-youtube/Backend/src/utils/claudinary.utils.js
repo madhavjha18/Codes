@@ -26,3 +26,5 @@ const unploadOnClaudinary = async (localFilePath) => {
         return null;
     }
 }
+
+export {unploadOnClaudinary}
