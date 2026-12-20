@@ -8,7 +8,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET 
 });
 
-const unploadOnClaudinary = async (localFilePath) => {
+const unploadOnCloudinary = async (localFilePath) => {
     try {
         if(!localFilePath) return null;
 
@@ -16,8 +16,8 @@ const unploadOnClaudinary = async (localFilePath) => {
             resource_type : "auto"
         })
 
-        console.log("File is uploaded successfully !!", response.url);
-
+        // console.log("File is uploaded successfully !!", response.url);
+        fs.unlinkSync(localFilePath); // to unlink from local disk
         return response;
         
     } catch (error) {
@@ -27,4 +27,4 @@ const unploadOnClaudinary = async (localFilePath) => {
     }
 }
 
-export {unploadOnClaudinary}
+export {unploadOnCloudinary};

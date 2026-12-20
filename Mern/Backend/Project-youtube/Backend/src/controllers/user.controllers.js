@@ -1,7 +1,7 @@
 import { asyncHandler } from "../utils/asyncHandler.utils.js";
 import { ApiError } from "../utils/ApiError.utils.js";
 import { User } from "../models/user.models.js";
-import { unploadOnClaudinary } from "../utils/claudinary.utils.js";
+import { unploadOnCloudinary } from "../utils/cloudinary.utils.js";
 import { ApiResponse } from "../utils/ApiResponse.utils.js"
 
 const registerUser = asyncHandler(async (req,res) => {
@@ -16,7 +16,7 @@ const registerUser = asyncHandler(async (req,res) => {
 
     const {username,email,fullName,password} = req.body; // req.body has the information user types in frontend
 
-    console.log(username,email);
+    // console.log(username,email);
     
 
     // this checks if the required field are empty or not
@@ -38,22 +38,28 @@ const registerUser = asyncHandler(async (req,res) => {
     // now we upload files on cloudinary
     const avatarLocalPath = req.files?.avatar[0]?.path; //avatar[0] gives first property which can be used to get path
 
-    const coverImageLocalPath = req.files?.avatar[0]?.path;
+    // const coverImageLocalPath = req.files?.coverImage[0]?.path;
+
+    //Handling coverImageLocalPath
+    let coverImageLocalPath = "";
+    if(req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length > 0){
+        coverImageLocalPath = req.files.coverImage[0].path;
+    }
 
     //verification for avatar
     if(!avatarLocalPath){
         throw new ApiError(400, "Error!! Avatar is required");
     }
     
-    const avatar = await unploadOnClaudinary(avatarLocalPath);
+    const avatar = await unploadOnCloudinary(avatarLocalPath);
     
     if(!avatar){
         throw new ApiError(400, "Error!! Avatar is required");
     }
 
-    const coverImage = "";
+    let coverImage = "";
     if(coverImageLocalPath){
-        coverImage = await unploadOnClaudinary(coverImageLocalPath);
+        coverImage = await unploadOnCloudinary(coverImageLocalPath);
     }
 
     // create entry in db
@@ -66,7 +72,7 @@ const registerUser = asyncHandler(async (req,res) => {
         username : username.toLowerCase(),
     })
 
-    const dbEntry = await user.findById(user._id).select(
+    const dbEntry = await User.findById(user._id).select(
         "-password -refreshToken"  // syntax for removing password and refresh token from response
     )
 

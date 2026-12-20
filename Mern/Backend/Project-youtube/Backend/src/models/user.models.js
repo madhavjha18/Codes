@@ -53,7 +53,7 @@ const userSchema = new Schema(
 )
 
 // this pre middleware converts password to hash it only works when password is added or modified
-userSchema.pre("save", async function(next){
+userSchema.pre("save", async function(){
     if(!this.isModified("password")) {
         return;
         // In modern Mongoose, when using an async middleware, we don't need to use next(). Mongoose automatically handles the returned Promise. 
@@ -62,7 +62,6 @@ userSchema.pre("save", async function(next){
     }
 
     this.password = await bcrypt.hash(this.password,10);
-    next();
 })
 
 
