@@ -3,6 +3,7 @@ import { ApiError } from "../utils/ApiError.utils.js";
 import { User } from "../models/user.models.js";
 import { unploadOnCloudinary } from "../utils/cloudinary.utils.js";
 import { ApiResponse } from "../utils/ApiResponse.utils.js";
+import fs from "fs"
 
 
 const generateAccessAndRefreshToken = async (userId) => {
@@ -45,24 +46,28 @@ const registerUser = asyncHandler(async (req,res) => {
         throw new ApiError(400, "Error!! All required should not be empty");
     }
 
+    
+    // now we upload files on cloudinary
+    const avatarLocalPath = req.files?.avatar[0]?.path; //avatar[0] gives first property which can be used to get path
+    
+    // const coverImageLocalPath = req.files?.coverImage[0]?.path;
+    
+    //Handling coverImageLocalPath
+    let coverImageLocalPath = "";
+    if(req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length > 0){
+        coverImageLocalPath = req.files.coverImage[0].path;
+    }
+    
     // we find in db if username or email already exists
     const foundDuplicate = await User.findOne({
         $or : [{username}, {email}] // syntax of seaching for username or password- returns first entry if exists
     })
 
     if(foundDuplicate){
+        // found error: when user already exist multer create a copy in local disk but no cleanup is called so we unlink it here
+        if(avatarLocalPath)fs.unlinkSync(avatarLocalPath);
+        if(coverImageLocalPath)fs.unlinkSync(coverImageLocalPath);
         throw new ApiError(409, "Error!! Email/username already exists")
-    }
-
-    // now we upload files on cloudinary
-    const avatarLocalPath = req.files?.avatar[0]?.path; //avatar[0] gives first property which can be used to get path
-
-    // const coverImageLocalPath = req.files?.coverImage[0]?.path;
-
-    //Handling coverImageLocalPath
-    let coverImageLocalPath = "";
-    if(req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length > 0){
-        coverImageLocalPath = req.files.coverImage[0].path;
     }
 
     //verification for avatar
@@ -119,7 +124,7 @@ const loginUser = asyncHandler(async (req,res) => {
         throw new ApiError(400,"Error!! username or email required!!");
     }
 
-    existedUser = await User.findOne({
+    const existedUser = await User.findOne({
         $or : [{username},{email}]
     })
 
@@ -148,8 +153,8 @@ const loginUser = asyncHandler(async (req,res) => {
 
     return res
     .status(200)
-    .cookies("accessToken", accessToken,options)
-    .cookies("refreshToken", refreshToken, options)
+    .cookie("accessToken", accessToken,options)
+    .cookie("refreshToken", refreshToken, options)
     .json(
         new ApiResponse(200,
         {
@@ -162,25 +167,20 @@ const loginUser = asyncHandler(async (req,res) => {
 const logoutUser = asyncHandler(async (req,res) => {
      // clear user cookies
      // set refresh token in db as empty or undefined
+     
+     // since we have exluded refresh token with password from user response therefore we cannot change refreshToken directly
 
-     const user = req.user;
-     user.refreshToken = undefined;
-     await user.save({validateBeforeSave : false});
-
-     // findByIdAndUpdate is more heavy operation than user.save but it is taught in the tutorial so leaving it here for refrence of alternative
-    /*
      await User.findByIdAndUpdate(
         req.user._id,
         {
-            $set : {
-                refreshToken : undefined
-            }
+            $unset: {
+            refreshToken: 1
+        }
         },
         {
-            new : true,
+            returnDocument : "after"
         }
      ) 
-    */
 
      const options = {
         httpOnly : true,
@@ -189,8 +189,8 @@ const logoutUser = asyncHandler(async (req,res) => {
 
      return res
      .status(200)
-     .clearcookie("accessToken", options)
-     .clearcookie("refreshToken", options)
+     .clearCookie("accessToken", options)
+     .clearCookie("refreshToken", options)
      .json(
         new ApiResponse(200, {}, "Logged Out successfully")
      )

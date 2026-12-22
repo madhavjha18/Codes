@@ -3,17 +3,17 @@ import { ApiError } from "../utils/ApiError.utils.js";
 import { asyncHandler } from "../utils/asyncHandler.utils.js";
 import jwt from "jsonwebtoken";
 
-export const verifyJwt = asyncHandler(async (req,_,next) => {
+export const verifyJwt = asyncHandler(async (req,_,next) => { // here 'res' is replaced by '_' because res is not used
    try {
     const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "");
- 
+    
     if(!token){
          throw new ApiError(401,"Error!! Unauthorized request");
     }
  
-    const decodedtoken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
  
-    const user = await User.findById(decodedtoken._id).select("-password -refreshToken");
+    const user = await User.findById(decodedToken?._id).select("-password -refreshToken");
  
     if(!user){
          throw new ApiError(401, "Error!! Invalid Access Token")
