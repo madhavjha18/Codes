@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { registerUser } from "../controllers/user.controllers.js";
+import { loginUser, logoutUser, registerUser } from "../controllers/user.controllers.js";
 import { upload } from "../middlewares/multer.middlewares.js";
+import { verifyJwt } from "../middlewares/auth.middleware.js";
 
 const userRouter = Router();
 
@@ -17,6 +18,10 @@ userRouter.route("/register").post(
     ]),
     registerUser
 )
+
+userRouter.route("/login").post(loginUser);
+
+userRouter.route("/logout").post(verifyJwt, logoutUser) // before logout it accesstoken is verified
 
 
 export default userRouter;

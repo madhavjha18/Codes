@@ -2,7 +2,26 @@ import { asyncHandler } from "../utils/asyncHandler.utils.js";
 import { ApiError } from "../utils/ApiError.utils.js";
 import { User } from "../models/user.models.js";
 import { unploadOnCloudinary } from "../utils/cloudinary.utils.js";
-import { ApiResponse } from "../utils/ApiResponse.utils.js"
+import { ApiResponse } from "../utils/ApiResponse.utils.js";
+
+
+const generateAccessAndRefreshToken = async (userId) => {
+    try {
+        const user = await User.findById(userId);
+
+        // we have already created methods for userSchema in user models
+        const accessToken = user.generateAccessToken();
+        const refreshToken = user.generateRefreshToken();
+
+        user.refreshToken = refreshToken;
+        await user.save({validateBeforeSave : false}) // validateBeforeSave is for skipping mongoose schema validation since we know refreshToken field already exists so no need for validation
+
+        return {accessToken, refreshToken};
+
+    } catch (error) {
+        throw new ApiError(500,"Error!! Access token and refresh token is not generated")
+    }
+}
 
 const registerUser = asyncHandler(async (req,res) => {
     // 1. take user credential like username, password from frontend
@@ -88,4 +107,97 @@ const registerUser = asyncHandler(async (req,res) => {
     )
 })
 
-export {registerUser};
+const loginUser = asyncHandler(async (req,res) => {
+    // get username/email and password from req.body
+    // handle user check
+    // if user exist and password matches allocate refresh token to user and give access token in the form of cookie (add options while sending the cookies for http only and secure)
+
+    const {username, email, password} = req.body;
+
+    // Validating user credentials
+    if(!username && !email){
+        throw new ApiError(400,"Error!! username or email required!!");
+    }
+
+    existedUser = await User.findOne({
+        $or : [{username},{email}]
+    })
+
+    if(!existedUser){
+        throw new ApiError(404, "Error!! user does not exist, register first!")
+    }
+
+    const isPasswordCorrect = await existedUser.isPasswordCorrect(password); // this method is used to check if password matches from the db
+
+    if(!isPasswordCorrect){
+        throw new ApiError(401,"Error!! invalid password")
+    }
+
+    // Generation of accessToken and refreshToken
+    const {accessToken, refreshToken} = await generateAccessAndRefreshToken(existedUser._id)
+
+    // removing field such as password and refreshToken
+    const loggedInUser = await User.findById(existedUser._id).select("-password -refreshToken")
+
+    // options is a object which is used to define how cookies are sent
+    const options = {
+        httpOnly : true, // when httpOnly is true then cookies can be modified from server side only not from frontend
+        secure : true,
+    }
+
+
+    return res
+    .status(200)
+    .cookies("accessToken", accessToken,options)
+    .cookies("refreshToken", refreshToken, options)
+    .json(
+        new ApiResponse(200,
+        {
+            user : loggedInUser, accessToken, refreshToken, // it is only good practice to send it when developing mobile application
+        },
+        "User LoggedIn successfully")
+    )
+})
+
+const logoutUser = asyncHandler(async (req,res) => {
+     // clear user cookies
+     // set refresh token in db as empty or undefined
+
+     const user = req.user;
+     user.refreshToken = undefined;
+     await user.save({validateBeforeSave : false});
+
+     // findByIdAndUpdate is more heavy operation than user.save but it is taught in the tutorial so leaving it here for refrence of alternative
+    /*
+     await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set : {
+                refreshToken : undefined
+            }
+        },
+        {
+            new : true,
+        }
+     ) 
+    */
+
+     const options = {
+        httpOnly : true,
+        secure : true,
+     }
+
+     return res
+     .status(200)
+     .clearcookie("accessToken", options)
+     .clearcookie("refreshToken", options)
+     .json(
+        new ApiResponse(200, {}, "Logged Out successfully")
+     )
+
+})
+export {
+    registerUser,
+    loginUser,
+    logoutUser,
+};
