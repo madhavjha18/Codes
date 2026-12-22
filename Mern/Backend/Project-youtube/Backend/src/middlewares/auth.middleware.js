@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 
 export const verifyJwt = asyncHandler(async (req,_,next) => { // here 'res' is replaced by '_' because res is not used
    try {
-    const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "");
+    const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", ""); // format of token is "Bearer <token>" therefore we have to remove "Bearer " to get actual token
     
     if(!token){
          throw new ApiError(401,"Error!! Unauthorized request");
