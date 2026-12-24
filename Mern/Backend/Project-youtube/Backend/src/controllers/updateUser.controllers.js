@@ -60,7 +60,7 @@ const updateUsername = asyncHandler(async (req,res) => {
             new: true,
             runValidators: true
         }
-    );
+    ).select("-password -refreshToken");
 
     if (!user) {
         throw new ApiError(404, "User not found");
@@ -92,7 +92,7 @@ const updateEmail = asyncHandler(async(req,res) => {
             new: true,
             runValidators: true
         }
-    );
+    ).select("-password -refreshToken");
 
     if (!user) {
         throw new ApiError(404, "User not found");
@@ -118,7 +118,7 @@ const updateFullName = asyncHandler(async(req,res) => {
             new: true,
             runValidators: true
         }
-    );
+    ).select("-password -refreshToken");
 
     if (!user) {
         throw new ApiError(404, "User not found");
