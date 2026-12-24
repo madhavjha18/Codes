@@ -49,13 +49,22 @@ const updateUsername = asyncHandler(async (req,res) => {
         throw new ApiError(409,"Error!! This Username already exist");
     }
 
-    const user = await User.findById(req.user?._id);
-    if(!user){
-        throw new ApiError(404, "Error!! User does not exist or login before updating password")
-    }
+   const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set: {
+                username: newUsername
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
 
-    user.username = newUsername;
-    await user.save();
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
 
     res
     .status(200)
@@ -72,13 +81,22 @@ const updateEmail = asyncHandler(async(req,res) => {
         throw new ApiError(401,"Error!! This email is already taken");
     }
 
-    const user = await User.findById(req.user?._id);
-    if(!user){
-        throw new ApiError(404, "Error!! User does not exist or login before updating password")
-    }
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set: {
+                email : newEmail
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
 
-    user.email = newEmail;
-    await user.save();
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
 
     res
     .status(200)
@@ -89,13 +107,22 @@ const updateEmail = asyncHandler(async(req,res) => {
 const updateFullName = asyncHandler(async(req,res) => {
     const {newFullName} = req.body;
 
-    const user = await User.findById(req.user?._id);
-    if(!user){
-        throw new ApiError(404, "Error!! User does not exist or login before updating password")
-    }
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set: {
+                fullName : newFullName
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
 
-    user.fullName = newFullName;
-    await user.save();
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
 
     res
     .status(200)
