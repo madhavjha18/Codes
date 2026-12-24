@@ -53,14 +53,14 @@ const registerUser = asyncHandler(async (req,res) => {
 
     
     // now we upload files on cloudinary
-    const avatarLocalPath = req.files?.avatar[0]?.path; //avatar[0] gives first property which can be used to get path
+    const avatarLocalPath = req.files?.avatar?.[0]?.path; //avatar[0] gives first property which can be used to get path
     
     // const coverImageLocalPath = req.files?.coverImage[0]?.path;
     
     //Handling coverImageLocalPath
     let coverImageLocalPath = "";
     if(req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length > 0){
-        coverImageLocalPath = req.files.coverImage[0].path;
+        coverImageLocalPath = req.files.coverImage?.[0].path;
     }
     
     // we find in db if username or email already exists
@@ -83,19 +83,25 @@ const registerUser = asyncHandler(async (req,res) => {
     const avatar = await unploadOnCloudinary(avatarLocalPath);
     
     if(!avatar){
-        throw new ApiError(400, "Error!! Avatar is required");
+        throw new ApiError(500, "Error uploading avatar");
     }
 
     let coverImage = "";
     if(coverImageLocalPath){
         coverImage = await unploadOnCloudinary(coverImageLocalPath);
+
+        if (!coverImage) {
+            throw new ApiError(500, "Error uploading cover image");
+        }
     }
 
     // create entry in db
     const user = await User.create({
         fullName,
         avatar : avatar.url,
+        avatarPublicId : avatar.public_id,
         coverImage : coverImage?.url || "",
+        coverImagePublicId : coverImage?.public_id || "",
         email,
         password,
         username : username.toLowerCase(),
@@ -222,9 +228,17 @@ const refreshAccessToken = asyncHandler(async (req,res) => {
         new ApiResponse(200, {accessToken, refreshToken : refreshToken}, "tokens is refreshed successfully!!")
     )
 })
+
+const getCurrentUser = asyncHandler(async (req,res) => {
+    return res
+    .status(200)
+    .json(new ApiResponse(200,req.user,"Current user fetched successfully!"))
+})
+
 export {
     registerUser,
     loginUser,
     logoutUser,
     refreshAccessToken,
+    getCurrentUser,
 };
